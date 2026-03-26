@@ -68,6 +68,19 @@ def _extract_text(content: list | str) -> str:
     return "\n".join(texts)
 
 
+def _has_text_content(content: list | str) -> bool:
+    """Check if content contains any text blocks (not just tool_result)."""
+    if isinstance(content, str):
+        return bool(content.strip())
+    for block in content:
+        if isinstance(block, dict) and block.get("type") == "text":
+            if block.get("text", "").strip():
+                return True
+        elif isinstance(block, str) and block.strip():
+            return True
+    return False
+
+
 def _extract_user_text(content: list | str) -> str:
     """Extract text from user message content."""
     if isinstance(content, str):
@@ -148,6 +161,14 @@ def parse_transcript(
         msg_type = entry.get("type", "")
 
         if msg_type == "user":
+            message = entry.get("message", {})
+            content = message.get("content", "")
+
+            # Skip tool_result-only messages (they are sent as type="user"
+            # but are not actual user input)
+            if not _has_text_content(content):
+                continue
+
             # New user message: finalize previous Q&A pair if we have both parts
             if current_user and current_assistant:
                 finalize_chunk()
@@ -155,8 +176,6 @@ def parse_transcript(
                 # Assistant without user (shouldn't happen normally), reset
                 current_assistant = []
 
-            message = entry.get("message", {})
-            content = message.get("content", "")
             text = _extract_user_text(content)
             if text:
                 current_user.append(text)

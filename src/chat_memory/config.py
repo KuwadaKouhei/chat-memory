@@ -44,7 +44,7 @@ class Config:
     embed_max_length: int = 512
 
     # Quality filtering (proposal 2)
-    quality_min_user_length: int = 30
+    quality_min_user_length: int = 10
     quality_min_assistant_length: int = 50
 
     # Claude Code transcript search path

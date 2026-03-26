@@ -4,7 +4,7 @@ import math
 import sqlite3
 import struct
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from .config import config
 from .db import get_memories_by_ids, get_memory_dates, get_retrieval_counts
@@ -101,13 +101,14 @@ def apply_time_decay(
     decay = 0.5 ^ (age_days / half_life_days)
     """
     half_life = half_life_days or config.half_life_days
-    now = datetime.now(timezone.utc)
+    jst = timezone(timedelta(hours=9))
+    now = datetime.now(jst)
     decayed = {}
     for mid, score in scores.items():
         date_str = memory_dates.get(mid)
         if date_str:
             try:
-                created = datetime.fromisoformat(date_str).replace(tzinfo=timezone.utc)
+                created = datetime.fromisoformat(date_str).replace(tzinfo=jst)
             except ValueError:
                 created = now
         else:

@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/u13234/.claude/**)",
+      "Bash(python -m uv run --project ~/chat-memory chat-memory stats)",
+      "Bash(uv run:*)",
+      "Bash(bash scripts/hook_stop.sh)",
+      "Bash(sqlite3 data/memory.db \"SELECT count\\(*\\) FROM chunks;\")",
+      "Bash(sqlite3 data/memory.db \".tables\")",
+      "Bash(echo '{\"\"\"\"session_id\"\"\"\": \"\"\"\"338714c2-7e74-4638-a7b2-64753fb8a129\"\"\"\", \"\"\"\"cwd\"\"\"\": \"\"\"\"c:\\\\\\\\Users\\\\\\\\u13234\\\\\\\\chat-memory\"\"\"\"}')",
+      "Bash(ls -la ~/.claude/projects/c--Users-u13234-chat-memory/*.jsonl)",
+      "Bash(uv run --project . python -c \":*)",
+      "Bash(uv tool:*)",
+      "Bash(chat-memory --help)",
+      "Bash(python -m uv run --project . chat-memory stats)",
+      "Bash(sqlite3 ~/chat-memory/data/memory.db \"SELECT session_id, project, chunk_count, ended_at FROM sessions ORDER BY ended_at DESC LIMIT 10;\")",
+      "Bash(ls ~/.claude/projects/c--Users-u13234-chat-memory/*.jsonl)",
+      "Bash(echo '{\"\"\"\"session_id\"\"\"\":\"\"\"\"338714c2-7e74-4638-a7b2-64753fb8a129\"\"\"\",\"\"\"\"transcript_path\"\"\"\":\"\"\"\"\"\"\"\",\"\"\"\"cwd\"\"\"\":\"\"\"\"c:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\u13234\\\\\\\\\\\\\\\\chat-memory\"\"\"\"}')",
+      "Bash(find ~/.claude/projects/ -maxdepth 2 -name *.jsonl ! -path */subagents/* -type f -printf '%T@ %p\\\\n')"
+    ]
+  }
+}

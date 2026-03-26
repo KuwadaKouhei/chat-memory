@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS memories (
     chunk_index     INTEGER NOT NULL,
     role_user       TEXT NOT NULL,
     role_assistant  TEXT NOT NULL,
-    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    created_at      TEXT NOT NULL DEFAULT (datetime('now', '+9 hours')),
     retrieval_count INTEGER NOT NULL DEFAULT 0,
     last_retrieved_at TEXT
 );
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS memories (
 CREATE TABLE IF NOT EXISTS sessions (
     session_id  TEXT PRIMARY KEY,
     project     TEXT,
-    ended_at    TEXT DEFAULT (datetime('now')),
+    ended_at    TEXT DEFAULT (datetime('now', '+9 hours')),
     chunk_count INTEGER NOT NULL DEFAULT 0
 );
 
@@ -103,6 +103,26 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if "last_retrieved_at" not in columns:
         conn.execute("ALTER TABLE memories ADD COLUMN last_retrieved_at TEXT")
 
+    # Migrate existing UTC timestamps to JST (+9 hours)
+    # Check if migration is needed by looking for a marker in sessions table
+    marker = conn.execute(
+        "SELECT 1 FROM sessions WHERE session_id = '__jst_migrated__'"
+    ).fetchone()
+    if marker is None:
+        conn.execute(
+            "UPDATE memories SET created_at = datetime(created_at, '+9 hours') WHERE created_at IS NOT NULL"
+        )
+        conn.execute(
+            "UPDATE memories SET last_retrieved_at = datetime(last_retrieved_at, '+9 hours') WHERE last_retrieved_at IS NOT NULL"
+        )
+        conn.execute(
+            "UPDATE sessions SET ended_at = datetime(ended_at, '+9 hours') WHERE ended_at IS NOT NULL"
+        )
+        conn.execute(
+            "INSERT INTO sessions (session_id, project, chunk_count) VALUES ('__jst_migrated__', NULL, 0)"
+        )
+        conn.commit()
+
 
 def init_db(conn: sqlite3.Connection) -> None:
     """Initialize database schema."""
@@ -140,8 +160,8 @@ def save_chunks(
     try:
         for chunk, emb in zip(chunks, embeddings):
             cursor.execute(
-                """INSERT INTO memories (session_id, project, chunk_index, role_user, role_assistant)
-                   VALUES (?, ?, ?, ?, ?)""",
+                """INSERT INTO memories (session_id, project, chunk_index, role_user, role_assistant, created_at)
+                   VALUES (?, ?, ?, ?, ?, datetime('now', '+9 hours'))""",
                 (session_id, project, chunk.chunk_index, chunk.role_user, chunk.role_assistant),
             )
             memory_id = cursor.lastrowid
@@ -200,7 +220,7 @@ def get_memories_by_ids(conn: sqlite3.Connection, memory_ids: list[int]) -> dict
 def get_stats(conn: sqlite3.Connection) -> dict:
     """Get database statistics."""
     memory_count = conn.execute("SELECT COUNT(*) FROM memories").fetchone()[0]
-    session_count = conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
+    session_count = conn.execute("SELECT COUNT(*) FROM sessions WHERE session_id != '__jst_migrated__'").fetchone()[0]
     oldest = conn.execute("SELECT MIN(created_at) FROM memories").fetchone()[0]
     newest = conn.execute("SELECT MAX(created_at) FROM memories").fetchone()[0]
     return {
@@ -219,7 +239,7 @@ def increment_retrieval_count(conn: sqlite3.Connection, memory_ids: list[int]) -
     conn.execute(
         f"""UPDATE memories
             SET retrieval_count = retrieval_count + 1,
-                last_retrieved_at = datetime('now')
+                last_retrieved_at = datetime('now', '+9 hours')
             WHERE id IN ({placeholders})""",
         memory_ids,
     )
@@ -266,7 +286,7 @@ def find_similar_memories(
 def purge_old(conn: sqlite3.Connection, older_than_days: int, dry_run: bool = False) -> int:
     """Delete memories older than specified days. Returns count of affected rows."""
     count = conn.execute(
-        "SELECT COUNT(*) FROM memories WHERE created_at < datetime('now', ?)",
+        "SELECT COUNT(*) FROM memories WHERE created_at < datetime('now', '+9 hours', ?)",
         (f"-{older_than_days} days",),
     ).fetchone()[0]
 
@@ -277,7 +297,7 @@ def purge_old(conn: sqlite3.Connection, older_than_days: int, dry_run: bool = Fa
     ids = [
         row[0]
         for row in conn.execute(
-            "SELECT id FROM memories WHERE created_at < datetime('now', ?)",
+            "SELECT id FROM memories WHERE created_at < datetime('now', '+9 hours', ?)",
             (f"-{older_than_days} days",),
         ).fetchall()
     ]

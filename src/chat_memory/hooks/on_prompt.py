@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ..config import config
@@ -24,8 +24,9 @@ def _relevance_label(score: float, top_score: float) -> str:
 def _age_label(created_at: str) -> str:
     """Convert created_at to human-readable age."""
     try:
-        created = datetime.fromisoformat(created_at).replace(tzinfo=timezone.utc)
-        now = datetime.now(timezone.utc)
+        jst = timezone(timedelta(hours=9))
+        created = datetime.fromisoformat(created_at).replace(tzinfo=jst)
+        now = datetime.now(jst)
         days = max(int((now - created).total_seconds() / 86400), 0)
         if days == 0:
             return "today"
