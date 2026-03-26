@@ -1,4 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 input=$(cat)
-echo "$input" | python -m uv run --project "C:/Users/u13234/chat-memory" -- python -m chat_memory.hooks.on_stop
+echo "$input" | uv run --project "$PROJECT_DIR" -- python -m chat_memory.hooks.on_stop

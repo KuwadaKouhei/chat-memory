@@ -39,16 +39,38 @@
 
 ### インストール
 
+#### グローバルインストール（推奨）
+
+`uv tool install` を使うと、どのディレクトリからでも `chat-memory` コマンドを実行できます。
+
 ```bash
-cd ~/chat-memory
+uv tool install /path/to/chat-memory
+```
+
+ソースコードを変更した場合は `--force` で再インストールしてください。
+
+```bash
+uv tool install /path/to/chat-memory --force
+```
+
+#### ローカルインストール
+
+プロジェクトディレクトリ内でのみ使用する場合:
+
+```bash
+cd /path/to/chat-memory
 uv sync
 ```
+
+この場合、コマンド実行時に `uv run` が必要です（後述）。
+
+#### 埋め込みモデルの自動ダウンロード
 
 初回の検索・保存時に Ruri v3-310m モデル（約1.2GB）が自動ダウンロードされます。
 
 ### Claude Code の Hook 設定
 
-`~/.claude/settings.json` に以下を追加:
+`~/.claude/settings.json` に以下を追加してください。パスは環境に合わせて変更してください。
 
 ```json
 {
@@ -59,7 +81,7 @@ uv sync
         "hooks": [
           {
             "type": "command",
-            "command": "bash ~/chat-memory/scripts/hook_stop.sh",
+            "command": "bash /path/to/chat-memory/scripts/hook_stop.sh",
             "timeout": 120000
           }
         ]
@@ -71,7 +93,7 @@ uv sync
         "hooks": [
           {
             "type": "command",
-            "command": "bash ~/chat-memory/scripts/hook_prompt.sh",
+            "command": "bash /path/to/chat-memory/scripts/hook_prompt.sh",
             "timeout": 30000
           }
         ]
@@ -81,13 +103,20 @@ uv sync
 }
 ```
 
+> **Note:** Windows の場合、パスは `D:/Tools/chat-memory/scripts/hook_stop.sh` のようにスラッシュ区切りで指定してください。
+
 設定後、Claude Code を再起動すれば自動的に動作を開始します。
 
 ## CLI コマンド
 
+グローバルインストール済みの場合、どのディレクトリからでも直接実行できます。
+
 ```bash
 # 記憶を検索
 chat-memory search "検索クエリ" -n 5
+
+# プロジェクトでフィルタして検索
+chat-memory search "検索クエリ" -p /path/to/project
 
 # 統計情報を表示
 chat-memory stats
@@ -99,11 +128,11 @@ chat-memory purge --older-than 180 --dry-run
 chat-memory purge --older-than 180
 ```
 
-`uv run` 経由でも実行できます:
+ローカルインストールの場合は `uv run` 経由で実行します:
 
 ```bash
-uv run --project ~/chat-memory chat-memory search "検索クエリ"
-uv run --project ~/chat-memory chat-memory stats
+uv run --project /path/to/chat-memory chat-memory search "検索クエリ"
+uv run --project /path/to/chat-memory chat-memory stats
 ```
 
 ## アーキテクチャ

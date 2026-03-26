@@ -13,7 +13,7 @@ class Config:
 
     # Embedding model
     model_name: str = "cl-nagoya/ruri-v3-310m"
-    embedding_dim: int = 1024
+    embedding_dim: int = 768
 
     # Search parameters
     rrf_k: int = 60
